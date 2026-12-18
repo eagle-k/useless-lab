@@ -3,6 +3,8 @@
   "name": "eventual-calculator",
   "compatibility_date": "2026-12-19",
   "workers_dev": true,
+  // CI uploads each same-repo PR as a version at pr-<number>-<name>.<subdomain>.workers.dev.
+  "preview_urls": true,
   "assets": {
     "directory": "./dist",
   },

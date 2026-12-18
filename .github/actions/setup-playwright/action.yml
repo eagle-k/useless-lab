@@ -1,0 +1,27 @@
+name: Set up Playwright
+description: Install the locked Chromium build and its system dependencies, reusing the browser cache.
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve Playwright version
+      id: version
+      shell: bash
+      run: node -p "'version=' + require('playwright/package.json').version" >> "$GITHUB_OUTPUT"
+
+    - name: Cache browser
+      id: cache
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.version }}
+
+    - name: Install browser
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm exec --workspace eventual-calculator -- playwright install --with-deps chromium
+
+    - name: Install system dependencies
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: npm exec --workspace eventual-calculator -- playwright install-deps chromium

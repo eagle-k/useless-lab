@@ -42,14 +42,45 @@ npm run test:smoke
 
 ## Cloudflare Workers へのデプロイ
 
-[wrangler.jsonc](wrangler.jsonc) の `name` とデプロイ先アカウントを確認してください。`dist/` を静的アセットとして配信します。
+[wrangler.jsonc](wrangler.jsonc) の設定で、`dist/` を静的アセットとして workers.dev から配信します。
+
+### 自動デプロイ
+
+[CI](../../.github/workflows/ci.yml) は Windows / Linux でテストとビルド、Linux で整形確認・ブラウザのスモークテスト・Workers の dry-run・TLC のモデル検査を行います。すべて成功した場合だけ、Linux でビルドした `dist/` をそのまま配信します。デプロイ時に再ビルドはしません。
+
+| きっかけ                   | 配信先                                                                                     | 配信後                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `main` への push           | 本番（`production` 環境）。同時に1件ずつ実行                                               | 本番 URL でスモークテスト                          |
+| 同じリポジトリからの PR    | プレビュー版（`preview` 環境）。`pr-<番号>-eventual-calculator.<サブドメイン>.workers.dev` | PR に URL をコメントし、プレビューでスモークテスト |
+| フォーク・Dependabot の PR | なし（シークレットを渡さないため CI のみ）                                                 | —                                                  |
+
+プレビュー版は本番のトラフィックに影響しません。同じ PR への push では同じ URL が新しい版を指し、PR のコメントも1件を更新し続けます。
+
+本番のスモークテストが失敗しても、デプロイは取り消されません。ジョブの概要に表示される手順に従い、`npx wrangler rollback` で直前の版に戻してください。
+
+### 初回の設定
+
+1. Cloudflare のダッシュボードで Workers を一度開き、アカウントの workers.dev サブドメインを登録します。CI からは登録できません。
+2. Cloudflare で API トークンを作成します。テンプレート「Edit Cloudflare Workers」を使い、対象アカウントを1つに限定してください。
+3. GitHub のリポジトリ設定で、次の値を登録します。
+
+   | 種類                | 名前                    | 登録先                                                     |
+   | ------------------- | ----------------------- | ---------------------------------------------------------- |
+   | Environment secret  | `CLOUDFLARE_API_TOKEN`  | `production` と `preview` の両方                           |
+   | Repository variable | `CLOUDFLARE_ACCOUNT_ID` | リポジトリ（ダッシュボードの Workers 概要に表示される ID） |
+
+4. `production` 環境の「Deployment branches and tags」を `main` のみに制限します。承認を挟みたい場合は「Required reviewers」も設定します。
+5. `main` に push して、本番に一度デプロイします。`preview_urls` の設定はこのデプロイで有効になるため、PR のプレビューはその後から使えます。
+
+### 手動での操作
 
 ```sh
-npm run workers:dev    # Workers のローカル環境で確認
-npm run workers:check  # dry-run（アップロードなし）
+npm run workers:dev      # Workers のローカル環境で確認
+npm run workers:check    # dry-run（アップロードなし）
 npm run workers:validate # ビルド済み dist/ の dry-run
-npx wrangler login    # 初回の認証
-npm run workers:deploy # workers.dev に公開
+npx wrangler login       # 初回の認証
+npm run workers:deploy   # 手元から本番に公開（通常は CI に任せる）
+npx wrangler rollback    # 直前の版に戻す
 ```
 
-`workers:validate` 以外の `workers:*` は最初に本番ビルドを行います。CI は Windows / Linux でテストとビルド、Linux で整形確認・ブラウザのスモークテスト・Workers の dry-run・TLC のモデル検査を行います。自動デプロイは行いません。
+`workers:validate` 以外の `workers:*` は最初に本番ビルドを行います。デプロイ済みのサイトにスモークテストを行う場合は、`SMOKE_BASE_URL=<URL> npm run test:smoke` を実行します。
