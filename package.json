@@ -1,0 +1,42 @@
+{
+  "name": "useless-lab",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "description": "少し不便で、仕組みを観察すると面白いアプリを置くリポジトリ",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "postinstall": "node scripts/setup-purs.cjs && node scripts/setup-spago.cjs",
+    "format": "prettier --write . && purs-tidy format-in-place \"apps/**/*.purs\"",
+    "format:check": "prettier --check . && purs-tidy check \"apps/**/*.purs\"",
+    "test": "npm test --workspaces",
+    "build": "npm run build --workspaces"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eagle-k/useless-lab.git"
+  },
+  "license": "MIT",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/eagle-k/useless-lab/issues"
+  },
+  "homepage": "https://github.com/eagle-k/useless-lab#readme",
+  "overrides": {
+    "spago@1.0.6": {
+      "glob": "15.0.8",
+      "tar": "8.1.9"
+    }
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "prettier": "3.10.3",
+    "purescript": "0.15.17",
+    "purs-tidy": "0.11.1",
+    "spago": "1.0.6"
+  }
+}

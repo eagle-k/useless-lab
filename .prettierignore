@@ -1,0 +1,13 @@
+node_modules/
+.spago/
+output/
+output-es/
+dist/
+generated-docs/
+.wrangler/
+.playwright-mcp/
+.spec-results
+package-lock.json
+**/spago.lock
+apps/*/spec/states/
+apps/*/spec/*_trace_*

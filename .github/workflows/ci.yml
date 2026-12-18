@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            .spago/p
+            .spago/g
+            ${{ runner.os == 'Windows' && '~/AppData/Local/spago-nodejs/Cache' || '~/.cache/spago-nodejs' }}
+          key: spago-${{ runner.os }}-${{ hashFiles('package-lock.json', 'spago.lock', '**/spago.yaml') }}
+          restore-keys: |
+            spago-${{ runner.os }}-
+
+      - run: npm run format:check
+        if: runner.os == 'Linux'
+      - run: npm test
+      - run: npm run build
+      - name: Resolve Playwright version
+        if: runner.os == 'Linux'
+        id: playwright-version
+        run: node -p "'version=' + require('playwright/package.json').version" >> "$GITHUB_OUTPUT"
+      - name: Cache smoke test browser
+        if: runner.os == 'Linux'
+        id: playwright-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright-version.outputs.version }}
+      - name: Install smoke test browser
+        if: runner.os == 'Linux' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npm exec --workspace eventual-calculator -- playwright install --with-deps chromium
+      - name: Install smoke test system dependencies
+        if: runner.os == 'Linux' && steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npm exec --workspace eventual-calculator -- playwright install-deps chromium
+      - name: Smoke test built apps
+        id: smoke
+        if: runner.os == 'Linux'
+        run: npm run test:smoke --workspaces --if-present
+      - name: Upload failed smoke test results
+        if: failure() && steps.smoke.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smoke-test-results-${{ runner.os }}
+          path: apps/*/test-results/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Check lockfile is current
+        run: git diff --exit-code -- spago.lock
+
+      - name: Validate Workers package (no upload)
+        if: runner.os == 'Linux'
+        run: npm run workers:validate --workspaces --if-present
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+
+  model-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Download and verify TLC
+        run: |
+          curl -fsSL \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar \
+            -o "$RUNNER_TEMP/tla2tools.jar"
+          cd "$RUNNER_TEMP"
+          sha256sum --check "$GITHUB_WORKSPACE/tools/tla2tools.sha256"
+
+      - name: Verify convergence
+        working-directory: apps/eventual-calculator/spec
+        run: |
+          java -jar "$RUNNER_TEMP/tla2tools.jar" \
+            -config Calculator.cfg Calculator.tla
+
+      - name: Verify uselessness
+        working-directory: apps/eventual-calculator/spec
+        run: |
+          status=0
+
+          java -jar "$RUNNER_TEMP/tla2tools.jar" \
+            -config CounterExample.cfg Calculator.tla \
+            > counterexample.log 2>&1 || status=$?
+
+          cat counterexample.log
+          test "$status" -eq 13
+          grep -F "Action property MonotonicRead is violated." \
+            counterexample.log

@@ -1,0 +1,24 @@
+package:
+  name: eventual-calculator
+  dependencies:
+    - either
+    - numbers
+    - console
+    - effect
+    - prelude
+    - halogen
+    - aff
+    - maybe
+    - strings
+    - arrays
+    - tailrec
+    - integers
+    - foldable-traversable
+  run:
+    main: EventualCalculator.Main
+  test:
+    main: Test.EventualCalculator.Main
+    dependencies:
+      - quickcheck
+      - spec
+      - spec-node

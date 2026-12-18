@@ -1,0 +1,12 @@
+{
+  "editor.formatOnSave": true,
+  "[javascript][json][jsonc][yaml][markdown][css][html]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[purescript]": {
+    "editor.defaultFormatter": "nwolverson.ide-purescript"
+  },
+  "purescript.addNpmPath": true,
+  "purescript.formatter": "purs-tidy",
+  "tlaplus.tlc.modelChecker.options": "-dump dot ${modelName}.dot"
+}

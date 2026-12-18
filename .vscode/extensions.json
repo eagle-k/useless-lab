@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "nwolverson.ide-purescript",
+    "esbenp.prettier-vscode",
+    "redhat.vscode-yaml",
+    "editorconfig.editorconfig",
+    "tlaplus.vscode-ide"
+  ]
+}
