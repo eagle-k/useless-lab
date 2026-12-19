@@ -75,8 +75,8 @@ jobs:
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: eventual-calculator-dist
-          path: apps/eventual-calculator/dist/
+          name: apps-dist
+          path: apps/*/dist/
           retention-days: 7
           if-no-files-found: error
 
@@ -142,6 +142,14 @@ jobs:
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'dependabot[bot]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: eventual-calculator
+            label: 結果整合性電卓
+          - app: collatz-progress
+            label: コラッツプログレスバー
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -163,8 +171,8 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: eventual-calculator-dist
-          path: apps/eventual-calculator/dist
+          name: apps-dist
+          path: apps
 
       - name: Upload preview version
         id: upload
@@ -176,7 +184,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          npm exec --workspace eventual-calculator -- \
+          npm exec --workspace ${{ matrix.app }} -- \
             wrangler versions upload \
             --preview-alias "pr-$PR_NUMBER" \
             --message "PR #$PR_NUMBER ${HEAD_SHA:0:7}"
@@ -190,11 +198,12 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           URL: ${{ steps.upload.outputs.url }}
+          LABEL: ${{ matrix.label }}
         run: |
-          marker='<!-- eventual-calculator-preview -->'
+          marker='<!-- ${{ matrix.app }}-preview -->'
           body="$(printf '%s\n' \
             "$marker" \
-            '**結果整合性電卓のプレビュー**' \
+            "**${LABEL}のプレビュー**" \
             '' \
             "$URL" \
             '' \
@@ -214,14 +223,14 @@ jobs:
         id: smoke
         env:
           SMOKE_BASE_URL: ${{ steps.upload.outputs.url }}
-        run: npm run test:smoke --workspace eventual-calculator
+        run: npm run test:smoke --workspace ${{ matrix.app }}
 
       - name: Upload failed smoke test results
         if: failure() && steps.smoke.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: preview-smoke-test-results
-          path: apps/*/test-results/
+          name: preview-smoke-test-results-${{ matrix.app }}
+          path: apps/${{ matrix.app }}/test-results/
           retention-days: 7
           if-no-files-found: warn
 
@@ -229,13 +238,21 @@ jobs:
   deploy:
     needs: [build, model-check]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: eventual-calculator
+            label: 結果整合性電卓
+          - app: collatz-progress
+            label: コラッツプログレスバー
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
       name: production
       url: ${{ steps.deploy.outputs.url }}
     concurrency:
-      group: production
+      group: production-${{ matrix.app }}
       cancel-in-progress: false
 
     steps:
@@ -250,8 +267,8 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: eventual-calculator-dist
-          path: apps/eventual-calculator/dist
+          name: apps-dist
+          path: apps
 
       - name: Deploy to Cloudflare Workers
         id: deploy
@@ -261,7 +278,7 @@ jobs:
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
           WRANGLER_SEND_METRICS: 'false'
         run: |
-          npm exec --workspace eventual-calculator -- \
+          npm exec --workspace ${{ matrix.app }} -- \
             wrangler deploy --message "main ${GITHUB_SHA:0:7}"
           url="$(node scripts/wrangler-url.mjs "$WRANGLER_OUTPUT_FILE_PATH" deploy)"
           echo "url=$url" >> "$GITHUB_OUTPUT"
@@ -272,14 +289,14 @@ jobs:
         id: smoke
         env:
           SMOKE_BASE_URL: ${{ steps.deploy.outputs.url }}
-        run: npm run test:smoke --workspace eventual-calculator
+        run: npm run test:smoke --workspace ${{ matrix.app }}
 
       - name: Upload failed smoke test results
         if: failure() && steps.smoke.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: production-smoke-test-results
-          path: apps/*/test-results/
+          name: production-smoke-test-results-${{ matrix.app }}
+          path: apps/${{ matrix.app }}/test-results/
           retention-days: 7
           if-no-files-found: warn
 
@@ -292,7 +309,7 @@ jobs:
             echo 'デプロイは完了しています。直前のバージョンに戻すには、ローカルで次を実行してください。'
             echo
             echo '```sh'
-            echo 'cd apps/eventual-calculator'
+            echo 'cd apps/${{ matrix.app }}'
             echo 'npx wrangler rollback'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
