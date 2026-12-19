@@ -3,19 +3,23 @@ module CollatzProgress.UI.Chart.View (render) where
 
 import Prelude
 
-import CollatzProgress.Run (Point)
+import CollatzProgress.Run (Run)
+import CollatzProgress.Run as Run
 import CollatzProgress.UI.Chart as Chart
 import CollatzProgress.UI.State (Scale)
+import Data.Maybe (Maybe(..))
 import Data.Tuple (Tuple(..))
 import Halogen.HTML as HH
 import Halogen.HTML.Properties as HP
 import Halogen.Svg.Attributes as SA
 import Halogen.Svg.Elements as SE
 
-render :: forall w i. Array Point -> Scale -> HH.HTML w i
-render points scale =
+render :: forall w i. Maybe Run -> Scale -> HH.HTML w i
+render run scale =
   let
-    plot = Chart.plot scale points
+    plot = case run of
+      Just r -> Chart.plot scale (Run.logPercent r.peak) (Run.points r)
+      Nothing -> Chart.plot scale 2.0 []
     f = Chart.frame
     baseline = f.height - f.bottom
   in

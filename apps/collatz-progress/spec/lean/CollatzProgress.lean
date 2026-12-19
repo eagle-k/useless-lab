@@ -198,6 +198,78 @@ theorem progress_not_always_monotone :
   have h01 := h 3 (by norm_num) (show (0 : ℕ) ≤ 1 by omega)
   norm_num [orbit, advance, step, progress] at h01
 
+private theorem step_eq_one {m : ℕ} (h : step m = 1) : m = 2 := by
+  unfold step at h
+  split_ifs at h <;> omega
+
+private theorem step_eq_two {m : ℕ} (h : step m = 2) : m = 4 := by
+  unfold step at h
+  split_ifs at h <;> omega
+
+private theorem step_eq_four {m : ℕ} (h : step m = 4) : m = 8 ∨ m = 1 := by
+  unfold step at h
+  split_ifs at h <;> omega
+
+private theorem step_eq_eight {m : ℕ} (h : step m = 8) : m = 16 := by
+  unfold step at h
+  split_ifs at h <;> omega
+
+/-- A run that completes from any start other than 1, 2, 4 or 8 reaches 1
+for the first time through 16, 8, 4, 2. Collatz is not assumed: completion is a hypothesis. -/
+theorem finishes_through_sixteen {n k : ℕ}
+    (hstart : n ≠ 1 ∧ n ≠ 2 ∧ n ≠ 4 ∧ n ≠ 8) (hfinished : orbit n k = 1) :
+    ∃ j : ℕ, (∀ i < j + 4, orbit n i ≠ 1) ∧
+      orbit n j = 16 ∧ orbit n (j + 1) = 8 ∧ orbit n (j + 2) = 4 ∧
+      orbit n (j + 3) = 2 ∧ orbit n (j + 4) = 1 := by
+  classical
+  obtain ⟨h1, h2, h4, h8⟩ := hstart
+  have hex : ∃ k, orbit n k = 1 := ⟨k, hfinished⟩
+  have hfirst : orbit n (Nat.find hex) = 1 := Nat.find_spec hex
+  have hmin : ∀ i < Nat.find hex, orbit n i ≠ 1 := fun i hi => Nat.find_min hex hi
+  -- Before the first completion, every tick is a raw arithmetic step.
+  have hstep : ∀ i, i + 1 ≤ Nat.find hex → orbit n (i + 1) = step (orbit n i) := by
+    intro i hi
+    show advance (orbit n i) = step (orbit n i)
+    rw [advance, if_neg (hmin i (by omega))]
+  obtain ⟨a, ha⟩ : ∃ a, Nat.find hex = a + 1 := by
+    rcases hz : Nat.find hex with _ | a
+    · rw [hz] at hfirst
+      exact absurd hfirst h1
+    · exact ⟨a, rfl⟩
+  have o2 : orbit n a = 2 := step_eq_one (by rw [← hstep a (by omega), ← ha]; exact hfirst)
+  obtain ⟨b, rfl⟩ : ∃ b, a = b + 1 := by
+    rcases a with _ | b
+    · exact absurd o2 h2
+    · exact ⟨b, rfl⟩
+  have o4 : orbit n b = 4 := step_eq_two (by rw [← hstep b (by omega)]; exact o2)
+  obtain ⟨c, rfl⟩ : ∃ c, b = c + 1 := by
+    rcases b with _ | c
+    · exact absurd o4 h4
+    · exact ⟨c, rfl⟩
+  have o8 : orbit n c = 8 := by
+    rcases step_eq_four (by rw [← hstep c (by omega)]; exact o4) with h | h
+    · exact h
+    · exact absurd h (hmin c (by omega))
+  obtain ⟨d, rfl⟩ : ∃ d, c = d + 1 := by
+    rcases c with _ | d
+    · exact absurd o8 h8
+    · exact ⟨d, rfl⟩
+  have o16 : orbit n d = 16 := step_eq_eight (by rw [← hstep d (by omega)]; exact o8)
+  refine ⟨d, fun i hi => hmin i (by omega), o16, o8, o4, o2, ?_⟩
+  rw [← ha]
+  exact hfirst
+
+/-- In progress terms: the last four ticks double 6.25 % up to 100 %. -/
+theorem finishes_by_doubling {n k : ℕ}
+    (hstart : n ≠ 1 ∧ n ≠ 2 ∧ n ≠ 4 ∧ n ≠ 8) (hfinished : orbit n k = 1) :
+    ∃ j : ℕ, (∀ i < j + 4, orbit n i ≠ 1) ∧
+      progress (orbit n j) = 25 / 4 ∧ progress (orbit n (j + 1)) = 25 / 2 ∧
+      progress (orbit n (j + 2)) = 25 ∧ progress (orbit n (j + 3)) = 50 ∧
+      progress (orbit n (j + 4)) = 100 := by
+  obtain ⟨j, hmin, o16, o8, o4, o2, o1⟩ := finishes_through_sixteen hstart hfinished
+  refine ⟨j, hmin, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp only [progress, o16, o8, o4, o2, o1] <;> norm_num
+
 /-- The Collatz conjecture is a proposition only; no termination is assumed. -/
 def CollatzConjecture : Prop :=
   ∀ n : ℕ, 0 < n → ∃ k : ℕ, orbit n k = 1

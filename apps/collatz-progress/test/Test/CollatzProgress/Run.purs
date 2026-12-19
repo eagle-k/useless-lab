@@ -6,6 +6,7 @@ import CollatzProgress.PositiveBigInt as N
 import CollatzProgress.Run (Estimate(..))
 import CollatzProgress.Run as Run
 import Data.Array as Array
+import Data.Foldable (and)
 import Data.Maybe (Maybe(..))
 import Data.Number (abs, ln10, log, pow)
 import Data.String.CodeUnits (fromCharArray)
@@ -39,6 +40,30 @@ spec = describe "Run" do
     lastFive "27" `shouldEqual` expected
     lastFive "77031" `shouldEqual` expected
     lastFive "18446744073709551616" `shouldEqual` expected
+
+  it "starts partway along the doubling at 2, 4 and 8" do
+    let percents n = map (\p -> p.logPercent) (Run.points (finish (nat n)))
+    percents "2" `shouldEqual` map (\v -> Run.logPercent (nat v)) [ "2", "1" ]
+    percents "8" `shouldEqual` map (\v -> Run.logPercent (nat v)) [ "8", "4", "2", "1" ]
+
+  it "thins a long history but keeps the start and the latest point" do
+    let
+      long = nat ("1" <> power10 999)
+      check k = do
+        let
+          run = advanceTimes k (Run.start long)
+          ps = Run.points run
+          times = map _.elapsedMs ps
+        -- Bounded, yet never thinned below half the budget.
+        (Array.length ps <= Run.maxPoints && Array.length ps > Run.maxPoints / 2) `shouldEqual` true
+        map _.elapsedMs (Array.head ps) `shouldEqual` Just 0.0
+        Array.last ps `shouldEqual` Just { elapsedMs: run.elapsedMs, logPercent: Run.logPercent run.current }
+        and (Array.zipWith (<) times (Array.drop 1 times)) `shouldEqual` true
+    check 3998
+    check 3999
+    check 4000
+    check 4001
+    check 9001
 
   it "starts finished at 1" do
     let run = Run.start (nat "1")
@@ -84,7 +109,7 @@ spec = describe "Run" do
       k <- chooseInt 2 1000000
       let
         before = Run.logPercent (nat (show k))
-        after = (Run.advance 1.0 (Run.start (nat (show k)))).history
+        after = (Run.advance 1.0 (Run.start (nat (show k)))).history.points
         next = case Array.head (Array.fromFoldable after) of
           Just p -> p.logPercent
           Nothing -> before
@@ -92,6 +117,11 @@ spec = describe "Run" do
         ( if k `mod` 2 == 0 then abs (next - before - log 2.0 / ln10) < 1.0e-9
           else next < before
         ) <?> ("k = " <> show k)
+
+advanceTimes :: Int -> Run.Run -> Run.Run
+advanceTimes k run
+  | k <= 0 = run
+  | otherwise = advanceTimes (k - 1) (Run.advance 1.0 run)
 
 power10 :: Int -> String
 power10 k = fromCharArray (Array.replicate k '0')

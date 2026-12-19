@@ -3,6 +3,7 @@ module Test.CollatzProgress.Main where
 import Prelude
 
 import Effect (Effect)
+import Test.CollatzProgress.Chart as Chart
 import Test.CollatzProgress.PositiveBigInt as PositiveBigInt
 import Test.CollatzProgress.Format as Format
 import Test.CollatzProgress.Run as Run
@@ -18,3 +19,4 @@ main = runSpecAndExitProcess [ consoleReporter ] do
     Run.spec
     Format.spec
     State.spec
+    Chart.spec

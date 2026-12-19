@@ -3,10 +3,12 @@ module CollatzProgress.Run
   ( Point
   , Estimate(..)
   , Run
+  , History
   , logPercent
   , start
   , advance
   , isFinished
+  , maxPoints
   , points
   ) where
 
@@ -17,6 +19,8 @@ import CollatzProgress.PositiveBigInt as N
 import Data.Array as Array
 import Data.List (List(..), (:))
 import Data.List as List
+import Data.FunctorWithIndex (mapWithIndex)
+import Data.Maybe (Maybe(..))
 import Data.Number (ln10, log, pow)
 
 type Point = { elapsedMs :: Number, logPercent :: Number }
@@ -47,9 +51,17 @@ type Run =
   , elapsedMs :: Number
   , peak :: PositiveBigInt
   , estimate :: Estimate
-  -- Newest first, so each step is O(1).
-  , history :: List Point
+  , history :: History
   }
+
+-- | The chart history, thinned as the run goes on so memory and drawing stay bounded.
+-- | It holds the points of steps 0, stride, 2 × stride, … up to the latest such step,
+-- | newest first so each step is O(1) amortized.
+type History = { points :: List Point, length :: Int, stride :: Int }
+
+-- | Upper bound on `points`, including the latest point.
+maxPoints :: Int
+maxPoints = 4000
 
 -- | log10 of the progress in percent: progress = 100 / n %.
 logPercent :: PositiveBigInt -> Number
@@ -63,7 +75,7 @@ start n =
   , elapsedMs: 0.0
   , peak: n
   , estimate: if N.isOne n then Finished else NoEstimate
-  , history: { elapsedMs: 0.0, logPercent: logPercent n } : Nil
+  , history: { points: { elapsedMs: 0.0, logPercent: logPercent n } : Nil, length: 1, stride: 1 }
   }
 
 isFinished :: Run -> Boolean
@@ -91,8 +103,24 @@ advance dtMs run
           , elapsedMs = elapsedMs
           , peak = max run.peak next
           , estimate = estimate
-          , history = { elapsedMs, logPercent: after } : run.history
+          , history = record (run.steps + 1) { elapsedMs, logPercent: after } run.history
           }
+
+-- | Keep the point of step `k` if it falls on the stride. When full, keep every other
+-- | point from step 0 and double the stride; one slot stays free for the latest point.
+record :: Int -> Point -> History -> History
+record k p h
+  | k `mod` h.stride /= 0 = h
+  | h.length < maxPoints - 1 = h { points = p : h.points, length = h.length + 1 }
+  | otherwise = record k p (halve h)
+
+halve :: History -> History
+halve h =
+  let
+    -- Newest first: position i holds step (length − 1 − i) × stride.
+    keep = List.catMaybes (mapWithIndex (\i p -> if (h.length - 1 - i) `mod` 2 == 0 then Just p else Nothing) h.points)
+  in
+    { points: keep, length: List.length keep, stride: 2 * h.stride }
 
 -- | log10 of `dtMs × (100 − a) / (a − b)` for a = 10^after, b = 10^before,
 -- | rewritten as `dtMs × (10^(2−after) − 1) / (1 − 10^(before−after))`
@@ -119,6 +147,11 @@ log10OverdueMs dtMs before after =
   where
   log10 v = log v / ln10
 
--- | The chart points in time order.
+-- | The chart points in time order, at most `maxPoints`. The latest point is always last.
 points :: Run -> Array Point
-points = Array.reverse <<< List.toUnfoldable <<< _.history
+points run =
+  let
+    kept = Array.reverse (List.toUnfoldable run.history.points)
+  in
+    if run.steps `mod` run.history.stride == 0 then kept
+    else Array.snoc kept { elapsedMs: run.elapsedMs, logPercent: logPercent run.current }

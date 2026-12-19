@@ -160,16 +160,12 @@ component logoUrl = H.mkComponent
                   ]
               ]
           ]
-      , ChartView.render (maybe [] Run.points state.run) state.scale
+      , ChartView.render state.run state.scale
       ]
 
   button extra label action = HH.button
     [ HP.type_ HP.ButtonButton, cls extra, HE.onClick (const (Dispatch action)) ]
     [ HH.text label ]
-
-  maybe d f = case _ of
-    Just x -> f x
-    Nothing -> d
 
 cls :: forall r i. String -> HP.IProp (class :: String | r) i
 cls name = HP.class_ (HH.ClassName name)
