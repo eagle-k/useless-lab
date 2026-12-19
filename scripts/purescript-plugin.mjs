@@ -31,7 +31,10 @@ export default function purescriptPlugin() {
       };
     },
     configureServer(server) {
-      const source = path.join(server.config.root, 'src');
+      const sources = [
+        path.join(server.config.root, 'src'),
+        path.join(workspace, 'packages'),
+      ];
       let child;
       let timer;
       let pending = false;
@@ -65,15 +68,20 @@ export default function purescriptPlugin() {
       }
 
       function onChange(_event, filename) {
-        const relative = path.relative(source, filename);
-        if (relative.startsWith('..') || path.isAbsolute(relative)) return;
+        if (
+          !sources.some((source) => {
+            const relative = path.relative(source, filename);
+            return !relative.startsWith('..') && !path.isAbsolute(relative);
+          })
+        )
+          return;
         if (!/\.(purs|js)$/.test(filename)) return;
         pending = true;
         clearTimeout(timer);
         timer = setTimeout(compile, 150);
       }
 
-      server.watcher.add(source);
+      server.watcher.add(sources);
       server.watcher.on('all', onChange);
       server.httpServer?.once('close', () => {
         closed = true;

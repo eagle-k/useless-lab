@@ -11,4 +11,19 @@
 - [開発・ビルド・デプロイ](apps/eventual-calculator/README.md)
 - [アプリの仕様](apps/eventual-calculator/spec/README.md)
 
+## コラッツプログレスバー
+
+進捗は「100 ÷ 現在の値」%。偶数なら倍に進み、奇数ならおよそ3分の1に戻ります。タスクの大きさを選ぶと、コラッツ数列に沿ってバーが行ったり来たりしながら 100% を目指します。
+
+どの大きさでも必ず 100% に届くかは、まだ誰も証明していません。
+
+- [開発・ビルド・デプロイ](apps/collatz-progress/README.md)
+- [アプリの仕様](apps/collatz-progress/spec/README.md)
+
 ライセンス: [MIT](LICENSE)
+
+## 共通の開発設定
+
+Vite と Playwright の設定は各アプリに置き、共通部分を `scripts/vite-config.mjs` と `scripts/playwright-config.mjs` から読み込みます。各アプリの設定ファイルの URL を渡すことで、起動するディレクトリによらずアプリのルートとスモークテストの場所を決定します。共通設定が読み込む `vite` と `@playwright/test` は、ルートの `devDependencies` で1つのバージョンに固定しています。
+
+CI は全アプリを検証し、CD は `.github/workflows/ci.yml` の `preview` / `deploy` のアプリマトリクスごとに、検証済みのビルドを配信します。アプリを追加するときは、両方のマトリクスにアプリ名（`app`）と PR コメントの表示名（`label`）を追加してください。

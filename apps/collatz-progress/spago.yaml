@@ -1,0 +1,29 @@
+package:
+  name: collatz-progress
+  dependencies:
+    - number-format
+    - aff
+    - arrays
+    - effect
+    - either
+    - foldable-traversable
+    - halogen
+    - halogen-svg-elems
+    - integers
+    - js-bigints
+    - lists
+    - maybe
+    - numbers
+    - prelude
+    - strings
+    - tuples
+  run:
+    main: CollatzProgress.Main
+  test:
+    main: Test.CollatzProgress.Main
+    dependencies:
+      - quickcheck
+      - spec
+      - spec-node
+      - partial
+      - either

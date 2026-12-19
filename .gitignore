@@ -27,6 +27,14 @@ test-results/
 .wrangler/
 .spec-results
 
+# Lean / Lake dependencies and build output
+.lake/
+*.olean
+*.ilean
+*.olean.server
+*.olean.private
+*.lean.trace
+
 # eventual-calculator: TLC model checker output
 /apps/eventual-calculator/spec/states/
 /apps/eventual-calculator/spec/*.out

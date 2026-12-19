@@ -1,6 +1,38 @@
 {
   "workspace": {
     "packages": {
+      "collatz-progress": {
+        "path": "apps/collatz-progress",
+        "core": {
+          "dependencies": [
+            "aff",
+            "arrays",
+            "effect",
+            "either",
+            "foldable-traversable",
+            "halogen",
+            "halogen-svg-elems",
+            "integers",
+            "js-bigints",
+            "lists",
+            "maybe",
+            "number-format",
+            "numbers",
+            "prelude",
+            "strings",
+            "tuples"
+          ]
+        },
+        "test": {
+          "dependencies": [
+            "either",
+            "partial",
+            "quickcheck",
+            "spec",
+            "spec-node"
+          ]
+        }
+      },
       "eventual-calculator": {
         "path": "apps/eventual-calculator",
         "core": {
@@ -14,6 +46,7 @@
             "halogen",
             "integers",
             "maybe",
+            "number-format",
             "numbers",
             "prelude",
             "strings",
@@ -23,6 +56,23 @@
         "test": {
           "dependencies": [
             "quickcheck",
+            "spec",
+            "spec-node"
+          ]
+        }
+      },
+      "number-format": {
+        "path": "packages/number-format",
+        "core": {
+          "dependencies": [
+            "maybe",
+            "numbers",
+            "prelude"
+          ]
+        },
+        "test": {
+          "dependencies": [
+            "effect",
             "spec",
             "spec-node"
           ]
@@ -1223,6 +1273,23 @@
         "unsafe-reference"
       ]
     },
+    "halogen-svg-elems": {
+      "type": "registry",
+      "version": "8.0.0",
+      "integrity": "sha256-Qt5bQm6CmqinstHajIn/o4eNTNpZVOODBgMlWTC8P24=",
+      "dependencies": [
+        "arrays",
+        "halogen",
+        "maybe",
+        "newtype",
+        "prelude",
+        "safe-coerce",
+        "strings",
+        "tuples",
+        "typelevel-prelude",
+        "web-uievents"
+      ]
+    },
     "halogen-vdom": {
       "type": "registry",
       "version": "8.0.0",
@@ -1272,6 +1339,16 @@
       "integrity": "sha256-EBwamjrACK8rwbsTgBq6dVM8xCgjvksKfL7RR2NtUOc=",
       "dependencies": [
         "control",
+        "prelude"
+      ]
+    },
+    "js-bigints": {
+      "type": "registry",
+      "version": "2.2.1",
+      "integrity": "sha256-r1rE6Olv5b3JrP32lY2uKJ+eBRTsrVnC983K8VWwqe4=",
+      "dependencies": [
+        "integers",
+        "maybe",
         "prelude"
       ]
     },

@@ -1,0 +1,19 @@
+{
+  "name": "collatz-progress",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "spago test --strict",
+    "dev": "spago build --strict && vite",
+    "build": "spago build --strict && vite build",
+    "preview": "vite preview",
+    "workers:dev": "npm run build && wrangler dev",
+    "workers:check": "npm run build && npm run workers:validate",
+    "workers:deploy": "npm run build && wrangler deploy",
+    "workers:validate": "wrangler deploy --dry-run",
+    "test:smoke": "playwright test"
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}

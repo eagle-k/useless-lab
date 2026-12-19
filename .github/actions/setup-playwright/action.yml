@@ -19,9 +19,9 @@ runs:
     - name: Install browser
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
-      run: npm exec --workspace eventual-calculator -- playwright install --with-deps chromium
+      run: npm exec -- playwright install --with-deps chromium
 
     - name: Install system dependencies
       if: steps.cache.outputs.cache-hit == 'true'
       shell: bash
-      run: npm exec --workspace eventual-calculator -- playwright install-deps chromium
+      run: npm exec -- playwright install-deps chromium

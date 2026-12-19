@@ -1,10 +1,3 @@
-import { defineConfig } from 'vite';
-import { fileURLToPath } from 'node:url';
-import purescriptPlugin from '../../scripts/purescript-plugin.mjs';
+import appViteConfig from '../../scripts/vite-config.mjs';
 
-export default defineConfig({
-  root: fileURLToPath(new URL('.', import.meta.url)),
-  base: './',
-  plugins: [purescriptPlugin()],
-  build: { assetsInlineLimit: 0 },
-});
+export default appViteConfig(import.meta.url);
