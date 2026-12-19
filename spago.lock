@@ -14,6 +14,7 @@
             "halogen",
             "integers",
             "maybe",
+            "number-format",
             "numbers",
             "prelude",
             "strings",
@@ -23,6 +24,23 @@
         "test": {
           "dependencies": [
             "quickcheck",
+            "spec",
+            "spec-node"
+          ]
+        }
+      },
+      "number-format": {
+        "path": "packages/number-format",
+        "core": {
+          "dependencies": [
+            "maybe",
+            "numbers",
+            "prelude"
+          ]
+        },
+        "test": {
+          "dependencies": [
+            "effect",
             "spec",
             "spec-node"
           ]

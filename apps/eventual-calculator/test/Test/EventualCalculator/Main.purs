@@ -9,7 +9,6 @@ import Test.EventualCalculator.Model.Read as Read
 import Test.EventualCalculator.Model.Sync as Sync
 import Test.EventualCalculator.Model.Properties as Properties
 import Test.EventualCalculator.UI.State as UIState
-import Test.EventualCalculator.UI.Number as UINumber
 import Test.Spec (describe)
 import Test.Spec.Reporter.Console (consoleReporter)
 import Test.Spec.Runner.Node (runSpecAndExitProcess)
@@ -23,5 +22,4 @@ main = runSpecAndExitProcess [ consoleReporter ] do
     Read.spec
     Properties.spec
     UIState.spec
-    UINumber.spec
 

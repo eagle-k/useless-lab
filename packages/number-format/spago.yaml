@@ -1,0 +1,12 @@
+package:
+  name: number-format
+  dependencies:
+    - maybe
+    - numbers
+    - prelude
+  test:
+    main: Test.NumberFormat.Main
+    dependencies:
+      - effect
+      - spec
+      - spec-node

@@ -12,3 +12,7 @@
 - [アプリの仕様](apps/eventual-calculator/spec/README.md)
 
 ライセンス: [MIT](LICENSE)
+
+## 共通の開発設定
+
+Vite と Playwright の設定は各アプリに置き、共通部分を `scripts/vite-config.mjs` と `scripts/playwright-config.mjs` から読み込みます。各アプリの設定ファイルの URL を渡すことで、起動するディレクトリによらずアプリのルートとスモークテストの場所を決定します。共通設定が読み込む `vite` と `@playwright/test` は、ルートの `devDependencies` で1つのバージョンに固定しています。
