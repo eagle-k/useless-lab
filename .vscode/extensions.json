@@ -4,6 +4,7 @@
     "esbenp.prettier-vscode",
     "redhat.vscode-yaml",
     "editorconfig.editorconfig",
-    "tlaplus.vscode-ide"
+    "tlaplus.vscode-ide",
+    "leanprover.lean4"
   ]
 }

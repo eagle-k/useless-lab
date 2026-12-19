@@ -120,6 +120,20 @@ jobs:
           grep -F "Action property MonotonicRead is violated." \
             counterexample.log
 
+  # The Lean model is written by hand, not extracted from the app, so a broken
+  # proof does not block deploys. Mathlib's prebuilt cache keeps this short.
+  proof-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Build Lean proofs
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          lake-package-directory: apps/collatz-progress/spec/lean
+
   # Upload a non-production Worker version with a stable per-PR URL.
   # Fork and Dependabot PRs get no secrets, so they stop at CI.
   preview:

@@ -1,5 +1,6 @@
 node_modules/
 .spago/
+.lake/
 output/
 output-es/
 dist/
