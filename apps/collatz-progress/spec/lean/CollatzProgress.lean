@@ -1,7 +1,11 @@
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity.Basic
-import Mathlib.Tactic.Ring
+module
+
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.Positivity.Basic
+public import Mathlib.Tactic.Ring
+
+@[expose] public section
 
 /-!
 Exact mathematical model of PositiveBigInt.step and Run.advance.
@@ -85,7 +89,7 @@ theorem even_progress_doubles {n : ℕ} (_hn : 0 < n) (he : n % 2 = 0) :
   have htwice : n / 2 * 2 = n := by omega
   have hcast : (n : ℚ) = (n / 2 : ℕ) * (2 : ℚ) := by
     exact_mod_cast htwice.symm
-  simp only [advance, if_neg hne, step, if_pos he, progress]
+  simp [advance, hne, step, he, progress]
   rw [hcast]
   ring
 
@@ -94,8 +98,7 @@ theorem odd_progress_less_than_third {n : ℕ} (hn : 0 < n)
     progress (advance n) < progress n / 3 := by
   have hp : (0 : ℚ) < n := by exact_mod_cast hn
   have hnext : (0 : ℚ) < 3 * n + 1 := by positivity
-  simp only [advance, if_neg hunfinished, step, if_neg hodd, progress]
-  push_cast
+  simp [advance, hunfinished, step, hodd, progress]
   rw [div_div]
   apply (div_lt_div_iff₀ hnext (by positivity)).2
   nlinarith
@@ -145,8 +148,8 @@ private theorem progress_monotone_head_tail (n : ℕ) :
 
 private theorem power_of_two_of_progress_monotone (n : ℕ) :
     0 < n → Monotone (fun k => progress (orbit n k)) → ∃ e : ℕ, n = 2 ^ e := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
     intro hn hmonotone
     obtain ⟨hhead, htail⟩ := (progress_monotone_head_tail n).1 hmonotone
     rcases (progress_le_advance_iff hn).1 hhead with hfinished | heven
@@ -170,12 +173,9 @@ private theorem progress_monotone_of_power_of_two (e : ℕ) :
   | succ e ih =>
     have hp : 0 < (2 : ℕ) ^ (e + 1) := by positivity
     have heven : (2 : ℕ) ^ (e + 1) % 2 = 0 := by rw [pow_succ]; omega
-    have hne : (2 : ℕ) ^ (e + 1) ≠ 1 := by
-      have : 0 < (2 : ℕ) ^ e := by positivity
-      rw [pow_succ]
-      omega
     have ha : advance (2 ^ (e + 1)) = 2 ^ e := by
-      rw [advance, if_neg hne, step, if_pos heven, pow_succ]
+      simp [advance, step, heven]
+      rw [pow_succ]
       omega
     apply (progress_monotone_head_tail _).2
     constructor
@@ -230,7 +230,7 @@ theorem finishes_through_sixteen {n k : ℕ}
   have hstep : ∀ i, i + 1 ≤ Nat.find hex → orbit n (i + 1) = step (orbit n i) := by
     intro i hi
     show advance (orbit n i) = step (orbit n i)
-    rw [advance, if_neg (hmin i (by omega))]
+    simp [advance, hmin i (by omega)]
   obtain ⟨a, ha⟩ : ∃ a, Nat.find hex = a + 1 := by
     rcases hz : Nat.find hex with _ | a
     · rw [hz] at hfirst
