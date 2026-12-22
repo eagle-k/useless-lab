@@ -48,11 +48,10 @@
 
 ## Lean による証明
 
-[`lean/CollatzProgress.lean`](lean/CollatzProgress.lean) に、Lean 4 と Mathlib を使った数学モデルと証明を置いています。Lean と Mathlib は v4.28.0 に固定し、依存関係のコミットは `lean/lake-manifest.json` に記録します。CI の `proof-check` ジョブが毎回 `lake build` で証明を確認します。証明はアプリのコードから生成したものではないため、失敗してもデプロイは止めません。
+[`lean/CollatzProgress.lean`](lean/CollatzProgress.lean) に、Lean 4 と Mathlib を使った数学モデルと証明を置いています。Lean と Mathlib は v4.37.1 に固定し、依存関係のコミットは `lean/lake-manifest.json` に記録します。CI の `proof-check` ジョブが毎回 `lake build` で証明を確認します。証明はアプリのコードから生成したものではないため、失敗してもデプロイは止めません。
 
 ```sh
 cd apps/collatz-progress/spec/lean
-lake update          # 初回の依存関係取得
 lake exe cache get   # Mathlib のビルド済みキャッシュ取得
 lake build
 ```
